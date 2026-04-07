@@ -1,0 +1,46 @@
+name: soc-triage-env
+version: "1.0.0"
+description: >
+  SOC Triage Environment — AI agent classifies security alerts, correlates
+  incidents, scores risk, and recommends response actions across three
+  difficulty levels using MITRE ATT&CK-mapped synthetic scenarios.
+license: MIT
+tags:
+  - security
+  - soc
+  - triage
+  - cybersecurity
+  - mitre-attack
+  - openenv
+
+environment:
+  base_url: http://localhost:7860
+  reset_endpoint: /reset
+  step_endpoint: /step
+  state_endpoint: /state
+  tasks_endpoint: /tasks
+  health_endpoint: /health
+
+tasks:
+  - id: easy_001
+    difficulty: easy
+    max_steps: 1
+    description: "Single alert triage — classify one malware event"
+  - id: medium_001
+    difficulty: medium
+    max_steps: 3
+    description: "Multi-alert correlation — phishing to lateral movement chain"
+  - id: hard_001
+    difficulty: hard
+    max_steps: 5
+    description: "Full APT chain — all MITRE ATT&CK stages, false positive traps"
+
+grader:
+  score_range: [0.0, 1.0]
+  component_weights:
+    classification: 0.25
+    risk_score: 0.05
+    severity: 0.20
+    correlation: 0.20
+    recommended_action: 0.20
+    summary: 0.10

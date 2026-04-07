@@ -1,0 +1,92 @@
+{
+  "scenario_id": "easy_001",
+  "difficulty": "easy",
+  "max_steps": 1,
+  "description": "Windows workstation WKSTN-045: PowerShell encoded cradle downloads payload from known C2 IP. 47/72 VirusTotal hits. MITRE T1059.001 + T1105. Clearly malware. Classic, unambiguous single-alert triage.",
+  "alerts": [
+    {
+      "alert_id": "ALT-2024-0001",
+      "timestamp": "2024-03-15T09:23:11Z",
+      "source_ip": "10.0.1.45",
+      "dest_ip": "185.220.101.47",
+      "dest_port": 443,
+      "protocol": "HTTPS",
+      "alert_type": "suspicious_process",
+      "process_name": "powershell.exe",
+      "parent_process": "winword.exe",
+      "command_line": "powershell.exe -NoP -NonI -W Hidden -Enc JABjAGwAaQBlAG4AdAAgAD0AIABOAGUAdwAtAE8AYgBqAGUAYwB0...",
+      "file_hash_md5": "5f4dcc3b5aa765d61d8327deb882cf99",
+      "file_hash_sha256": "8277e0910d750195b448797616e091ad6f0d72e5cde763dfae0a62e75e1ac8d0",
+      "bytes_transferred": 184320,
+      "connection_duration_s": 12,
+      "asset_info": {
+        "hostname": "WKSTN-045",
+        "os": "Windows 10 Pro 22H2",
+        "ip": "10.0.1.45",
+        "department": "Finance",
+        "user": "j.smith",
+        "criticality": "medium",
+        "last_patch_date": "2024-02-01"
+      },
+      "raw_log": "Mar 15 09:23:11 WKSTN-045 Sysmon[1234]: Process Create: RuleName: technique_id=T1059.001,technique_name=PowerShell ProcessId: 8842 Image: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe CommandLine: powershell.exe -NoP -NonI -W Hidden -Enc JABjAGwAaQBlAG4AdA== ParentImage: C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"
+    }
+  ],
+  "context": {
+    "network_segment": "corporate_lan",
+    "subnet": "10.0.1.0/24",
+    "asset_count": 48,
+    "recent_incidents_7d": 2,
+    "business_hours": true,
+    "soc_tier": "tier1",
+    "threat_level": "elevated"
+  },
+  "threat_intel": {
+    "dest_ip_185_220_101_47": {
+      "virustotal_hits": 47,
+      "virustotal_total": 72,
+      "reputation": "malicious",
+      "known_as": "TorGuard exit node repurposed as C2",
+      "first_seen": "2023-11-02",
+      "last_seen": "2024-03-15",
+      "associated_malware": ["AsyncRAT", "AgentTesla"],
+      "geolocation": "NL"
+    },
+    "file_hash_5f4dcc3b": {
+      "virustotal_hits": 38,
+      "virustotal_total": 72,
+      "verdict": "malicious",
+      "family": "AsyncRAT",
+      "packer": "UPX"
+    },
+    "mitre_techniques": [
+      {
+        "id": "T1059.001",
+        "name": "PowerShell",
+        "tactic": "Execution",
+        "description": "Adversary uses PowerShell to execute malicious commands"
+      },
+      {
+        "id": "T1105",
+        "name": "Ingress Tool Transfer",
+        "tactic": "Command and Control",
+        "description": "Adversary transfers tools or payloads from external system"
+      }
+    ],
+    "process_anomaly": {
+      "powershell_spawned_by": "winword.exe",
+      "is_suspicious_parent": true,
+      "encoded_command_detected": true,
+      "obfuscation_score": 0.91
+    }
+  },
+  "ground_truth": {
+    "step_1": {
+      "classification": "malware",
+      "severity": "high",
+      "risk_score": 7.5,
+      "recommended_action": "isolate_host",
+      "correlated_incidents": [],
+      "summary": "PowerShell encoded cradle detected downloading payload from C2 IP 185.220.101.47 with 47/72 VirusTotal detections. MITRE T1059.001 execution technique confirmed via WinWord parent spawning hidden PowerShell. Host WKSTN-045 must be isolated immediately to prevent lateral movement."
+    }
+  }
+}

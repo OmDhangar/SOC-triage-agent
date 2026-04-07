@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.git/
+.gitignore
+.env
+*.md
+inference.py
+pyproject.toml
+tests/
+.pytest_cache/

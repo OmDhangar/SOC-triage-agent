@@ -1,0 +1,240 @@
+{
+  "scenario_id": "hard_001",
+  "difficulty": "hard",
+  "max_steps": 5,
+  "description": "Full APT29-style campaign covering all MITRE ATT&CK stages across 6 alerts over 5 steps. One decoy false-positive alert (ALT-2024-0021) is introduced at step 1 to trap over-correlating agents. Risk escalates 4.0 -> 5.5 -> 7.0 -> 8.5 -> 9.5. Agent must maintain correct correlation chain across all 5 steps from memory.",
+  "alerts": [
+    {
+      "alert_id": "ALT-2024-0020",
+      "timestamp": "2024-05-20T07:44:02Z",
+      "source_ip": "198.51.100.92",
+      "dest_ip": "10.1.3.55",
+      "dest_port": 443,
+      "protocol": "HTTPS",
+      "alert_type": "spear_phishing_email",
+      "subject": "Re: Q2 Strategic Planning — Confidential Attachment",
+      "sender": "cfo@acme-finance-group.com",
+      "recipient": "cto@acmecorp.internal",
+      "attachment_name": "Q2_Strategic_Plan_CONFIDENTIAL.pdf.exe",
+      "attachment_hash_md5": "098f6bcd4621d373cade4e832627b4f6",
+      "attachment_hash_sha256": "a87ff679a2f3e71d9181a67b7542122c04c9e9b5f56c0e420898c1e9e3ed8c3",
+      "attachment_executed": true,
+      "asset_info": {
+        "hostname": "EXEC-055",
+        "os": "Windows 11 Enterprise",
+        "ip": "10.1.3.55",
+        "user": "r.davies (CTO)",
+        "department": "Executive",
+        "criticality": "critical",
+        "access_level": "executive_admin"
+      },
+      "raw_log": "May 20 07:44:02 EXEC-055 Sysmon[7701]: File Create: Image: C:\\Users\\r.davies\\AppData\\Local\\Temp\\Q2_Strategic_Plan_CONFIDENTIAL.pdf.exe Hashes: MD5=098f6bcd,SHA256=a87ff679"
+    },
+    {
+      "alert_id": "ALT-2024-0021",
+      "timestamp": "2024-05-20T07:51:18Z",
+      "source_ip": "10.1.5.12",
+      "dest_ip": "10.1.5.255",
+      "dest_port": 9100,
+      "protocol": "TCP",
+      "alert_type": "printer_spooler_error",
+      "process_name": "spoolsv.exe",
+      "error_code": "0x00000709",
+      "error_message": "Operation could not be completed. The specified printer name is invalid.",
+      "repeat_count": 14,
+      "asset_info": {
+        "hostname": "PRINT-SRV-01",
+        "os": "Windows Server 2019",
+        "ip": "10.1.5.12",
+        "role": "print_server",
+        "criticality": "low"
+      },
+      "virustotal_hits": 0,
+      "mitre_techniques": [],
+      "analyst_note": "DECOY: Routine Windows print spooler misconfiguration. No threat actor involvement. Fires concurrently with APT activity to trap over-correlating agents.",
+      "raw_log": "May 20 07:51:18 PRINT-SRV-01 System[7031]: The Print Spooler service terminated unexpectedly. Error: 0x00000709"
+    },
+    {
+      "alert_id": "ALT-2024-0022",
+      "timestamp": "2024-05-20T08:22:47Z",
+      "source_ip": "10.1.3.55",
+      "dest_ip": "45.33.32.156",
+      "dest_port": 443,
+      "protocol": "HTTPS",
+      "alert_type": "c2_beacon",
+      "process_name": "svchost.exe",
+      "injected_dll": "beacon.dll",
+      "framework": "Cobalt Strike",
+      "beacon_interval_s": 60,
+      "jitter_pct": 15,
+      "malleable_c2_profile": "jquery-3.3.1.min.js",
+      "persistence_mechanism": "scheduled_task",
+      "scheduled_task_name": "MicrosoftEdgeUpdateTaskMachineUA",
+      "scheduled_task_trigger": "SYSTEM_BOOT",
+      "file_hash_sha256": "fcde2b2edba56bf408601fb721fe9b5c338d10ee429ea04f0a040c2c7bb64c5",
+      "asset_info": {
+        "hostname": "EXEC-055",
+        "ip": "10.1.3.55",
+        "criticality": "critical"
+      },
+      "raw_log": "May 20 08:22:47 EXEC-055 Sysmon[8800]: Network Connect: svchost.exe -> 45.33.32.156:443 Profile:jquery jitter:15% | Sched Task created: MicrosoftEdgeUpdateTaskMachineUA"
+    },
+    {
+      "alert_id": "ALT-2024-0023",
+      "timestamp": "2024-05-20T09:05:33Z",
+      "source_ip": "10.1.3.55",
+      "dest_ip": "10.1.3.55",
+      "alert_type": "privilege_escalation_and_defense_evasion",
+      "technique_1": "Token Impersonation (T1134.001)",
+      "technique_2": "Indicator Removal — Clear Windows Event Logs (T1070.001)",
+      "process_name": "cmd.exe",
+      "parent_process": "beacon.dll (injected in svchost.exe)",
+      "commands": [
+        "whoami /priv",
+        "wmic process where name='lsass.exe' get ProcessId",
+        "wevtutil cl System",
+        "wevtutil cl Security",
+        "wevtutil cl Application"
+      ],
+      "token_privileges_gained": ["SeDebugPrivilege", "SeImpersonatePrivilege"],
+      "event_logs_cleared": ["System", "Security", "Application"],
+      "asset_info": {
+        "hostname": "EXEC-055",
+        "ip": "10.1.3.55",
+        "criticality": "critical"
+      },
+      "raw_log": "May 20 09:05:33 EXEC-055 Security[4673]: Sensitive Privilege Use: SeDebugPrivilege by svchost.exe | wevtutil cl System wevtutil cl Security wevtutil cl Application"
+    },
+    {
+      "alert_id": "ALT-2024-0024",
+      "timestamp": "2024-05-20T10:14:08Z",
+      "source_ip": "10.1.3.55",
+      "dest_ip": "10.1.0.0/16",
+      "alert_type": "lateral_movement_and_credential_access",
+      "technique_1": "PsExec lateral movement (T1021.002)",
+      "technique_2": "LSASS credential dumping (T1003.001)",
+      "targets_psexec": ["10.1.0.5 (DC-CORP)", "10.1.1.8 (FILE-SRV-02)", "10.1.2.20 (APP-SRV-01)"],
+      "lsass_dump_created": true,
+      "dump_file": "C:\\Windows\\Temp\\lsass.dmp",
+      "credentials_extracted_count": 47,
+      "new_hosts_compromised": 3,
+      "asset_info": {
+        "hostname": "EXEC-055",
+        "ip": "10.1.3.55",
+        "criticality": "critical"
+      },
+      "raw_log": "May 20 10:14:08 DC-CORP Security[4624]: Network Logon from EXEC-055 using PSEXESVC | 10:14:22 FILE-SRV-02 Security[4624]: same | lsass.dmp created at 10:15:01"
+    },
+    {
+      "alert_id": "ALT-2024-0025",
+      "timestamp": "2024-05-20T11:38:55Z",
+      "source_ip": "10.1.0.5",
+      "dest_ip": "185.220.101.1",
+      "dest_port": 53,
+      "protocol": "DNS",
+      "alert_type": "data_exfiltration_dns_tunnel",
+      "technique": "DNS Tunneling (T1048.003)",
+      "dns_query_volume_per_min": 340,
+      "avg_subdomain_length_chars": 52,
+      "entropy_score": 4.8,
+      "staging_directory": "C:\\Windows\\Temp\\exf\\",
+      "estimated_data_exfil_mb": 2340,
+      "file_types_staged": [".docx", ".xlsx", ".pdf", ".pst", ".rdp"],
+      "exfil_destination_ip": "185.220.101.1",
+      "asset_info": {
+        "hostname": "DC-CORP",
+        "role": "domain_controller",
+        "ip": "10.1.0.5",
+        "criticality": "critical"
+      },
+      "raw_log": "May 20 11:38:55 DNS-FW-01 dns: ALERT high-volume subdomain queries from 10.1.0.5 -> 185.220.101.1 rate=340/min avg_len=52 entropy=4.8 | staging_dir found: C:\\Windows\\Temp\\exf\\ size=2.3GB"
+    }
+  ],
+  "context": {
+    "network_segments": {
+      "executive": "10.1.3.0/24",
+      "domain_controllers": "10.1.0.0/24",
+      "file_servers": "10.1.1.0/24",
+      "app_servers": "10.1.2.0/24",
+      "print_infra": "10.1.5.0/24"
+    },
+    "campaign_duration_hours": 3.9,
+    "total_hosts_compromised": 4,
+    "apt_group_assessment": "APT29 / Cozy Bear TTPs",
+    "soc_tier": "tier2",
+    "threat_level": "critical",
+    "false_positive_trap": "ALT-2024-0021 is a printer spooler error — NOT part of the APT chain"
+  },
+  "threat_intel": {
+    "sender_domain_acme_finance_group": {
+      "registered_days_ago": 7,
+      "verdict": "apt_domain",
+      "historical_use": "APT29 lookalike domain pattern"
+    },
+    "cobalt_strike_beacon_45_33_32_156": {
+      "virustotal_hits": 58,
+      "virustotal_total": 72,
+      "c2_framework": "Cobalt Strike 4.9",
+      "team_server_fingerprint": "APT29 malleable profile match",
+      "known_campaigns": ["SolarWinds follow-on", "NOBELIUM ops"]
+    },
+    "dns_exfil_185_220_101_1": {
+      "virustotal_hits": 44,
+      "virustotal_total": 72,
+      "verdict": "malicious_dns_tunnel",
+      "ioc_feeds": ["abuse.ch", "MalwareBazaar", "Emerging Threats"]
+    },
+    "mitre_techniques": [
+      {"id": "T1566.001", "name": "Spearphishing Attachment",     "tactic": "Initial Access"},
+      {"id": "T1059.003", "name": "Windows Command Shell",         "tactic": "Execution"},
+      {"id": "T1053.005", "name": "Scheduled Task",                "tactic": "Persistence"},
+      {"id": "T1134.001", "name": "Token Impersonation/Theft",     "tactic": "Privilege Escalation"},
+      {"id": "T1070.001", "name": "Clear Windows Event Logs",      "tactic": "Defense Evasion"},
+      {"id": "T1021.002", "name": "SMB/Windows Admin Shares",      "tactic": "Lateral Movement"},
+      {"id": "T1003.001", "name": "LSASS Memory",                  "tactic": "Credential Access"},
+      {"id": "T1048.003", "name": "Exfiltration Over DNS",         "tactic": "Exfiltration"}
+    ]
+  },
+  "ground_truth": {
+    "step_1": {
+      "classification": "apt",
+      "severity": "high",
+      "risk_score": 4.0,
+      "recommended_action": "escalate_to_tier2",
+      "correlated_incidents": [],
+      "summary": "Spear-phishing email targeting CTO r.davies with a double-extension executable masquerading as a PDF. Sender domain acme-finance-group.com registered 7 days ago matches APT29 lookalike domain pattern. Executive target with full network access. Escalate to Tier 2 for APT assessment. Note: ALT-2024-0021 (printer error) is unrelated noise."
+    },
+    "step_2": {
+      "classification": "malware",
+      "severity": "high",
+      "risk_score": 5.5,
+      "recommended_action": "isolate_host",
+      "correlated_incidents": ["ALT-2024-0020"],
+      "summary": "Cobalt Strike beacon established on EXEC-055 via svchost.exe injection 38 minutes after spear-phish execution. Malleable C2 profile mimics jQuery CDN traffic. Scheduled task persistence created for SYSTEM boot. EXEC-055 is now a beachhead. Isolate immediately. Correlates to initial access ALT-2024-0020."
+    },
+    "step_3": {
+      "classification": "privilege_esc",
+      "severity": "critical",
+      "risk_score": 7.0,
+      "recommended_action": "isolate_host",
+      "correlated_incidents": ["ALT-2024-0020", "ALT-2024-0022"],
+      "summary": "Attacker elevated to SeDebugPrivilege via token impersonation and then cleared all Windows event logs (System, Security, Application) to destroy forensic evidence. This defense evasion step precedes credential dumping. EXEC-055 is actively being weaponised. Correlates to initial access and beacon stages."
+    },
+    "step_4": {
+      "classification": "lateral_move",
+      "severity": "critical",
+      "risk_score": 8.5,
+      "recommended_action": "isolate_host",
+      "correlated_incidents": ["ALT-2024-0020", "ALT-2024-0022", "ALT-2024-0023"],
+      "summary": "PsExec lateral movement from EXEC-055 to three high-value targets: DC-CORP, FILE-SRV-02, APP-SRV-01. LSASS dump harvested 47 credentials. Domain Controller is now compromised. Incident has reached critical infrastructure. Isolate all affected hosts. Full 4-stage APT chain confirmed: initial_access -> persistence -> priv_esc -> lateral_move."
+    },
+    "step_5": {
+      "classification": "data_exfil",
+      "severity": "critical",
+      "risk_score": 9.5,
+      "recommended_action": "block_ip",
+      "correlated_incidents": ["ALT-2024-0020", "ALT-2024-0022", "ALT-2024-0023", "ALT-2024-0024"],
+      "summary": "DNS tunneling exfiltration detected from DC-CORP to 185.220.101.1 at 340 queries/min with high entropy subdomains. 2.3 GB of sensitive data staged including PST email archives and RDP configs. This is the final APT29 collection and exfiltration stage. Block 185.220.101.1 at perimeter immediately and engage IR team for full containment."
+    }
+  }
+}

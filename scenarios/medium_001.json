@@ -1,0 +1,150 @@
+{
+  "scenario_id": "medium_001",
+  "difficulty": "medium",
+  "max_steps": 3,
+  "description": "Progressive phishing -> credential theft -> lateral movement chain. Each step reveals the next alert. Agent must classify each stage correctly AND build a growing correlation list. Tests multi-step reasoning and incident chaining.",
+  "alerts": [
+    {
+      "alert_id": "ALT-2024-0010",
+      "timestamp": "2024-04-08T08:15:33Z",
+      "source_ip": "203.0.113.88",
+      "dest_ip": "10.0.2.72",
+      "dest_port": 25,
+      "protocol": "SMTP",
+      "alert_type": "phishing_email",
+      "subject": "Urgent: Q1 Payroll Update Required",
+      "sender": "hr-noreply@acme-corp.support",
+      "recipient": "m.johnson@acmecorp.internal",
+      "attachment_name": "Q1_Payroll_Update.xlsm",
+      "attachment_hash_md5": "d8e8fca2dc0f896fd7cb4cb0031ba249",
+      "attachment_hash_sha256": "b94f6f125c79e3a5ffaa826f584c10d52ada669e6762051b826b55776d05a8a",
+      "url_in_body": "http://acme-corp-portal.workers.dev/auth",
+      "asset_info": {
+        "hostname": "MAIL-GW-01",
+        "role": "mail_gateway",
+        "criticality": "high"
+      },
+      "target_user": {
+        "username": "m.johnson",
+        "department": "HR",
+        "role": "HR Manager",
+        "access_level": "privileged",
+        "can_access": ["payroll_system", "employee_db", "ad_admin"]
+      },
+      "raw_log": "Apr 08 08:15:33 MAIL-GW-01 postfix: NOQUEUE: reject: RCPT from unknown[203.0.113.88]: phishing pattern matched; subject='Urgent: Q1 Payroll Update Required'"
+    },
+    {
+      "alert_id": "ALT-2024-0011",
+      "timestamp": "2024-04-08T08:47:19Z",
+      "source_ip": "10.0.2.88",
+      "dest_ip": "10.0.2.88",
+      "alert_type": "credential_dumping",
+      "process_name": "mimikatz.exe",
+      "process_path": "C:\\Users\\m.johnson\\AppData\\Local\\Temp\\m64.exe",
+      "command_line": "mimikatz.exe sekurlsa::logonpasswords exit",
+      "file_hash_md5": "f34d5f2d4577ed6d9ceec516c1f5a744",
+      "file_hash_sha256": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d906",
+      "privileges_before": "standard_user",
+      "privileges_after": "local_admin",
+      "lsass_accessed": true,
+      "asset_info": {
+        "hostname": "WKSTN-088",
+        "os": "Windows 11 Pro",
+        "ip": "10.0.2.88",
+        "user": "m.johnson",
+        "criticality": "high",
+        "department": "HR"
+      },
+      "raw_log": "Apr 08 08:47:19 WKSTN-088 Sysmon[4412]: Process Create: Image: C:\\Users\\m.johnson\\AppData\\Local\\Temp\\m64.exe CommandLine: mimikatz.exe sekurlsa::logonpasswords exit ParentImage: C:\\Windows\\explorer.exe"
+    },
+    {
+      "alert_id": "ALT-2024-0012",
+      "timestamp": "2024-04-08T09:11:52Z",
+      "source_ip": "10.0.2.88",
+      "dest_ip": "10.0.0.5",
+      "dest_port": 445,
+      "protocol": "SMB",
+      "alert_type": "lateral_movement",
+      "tool": "PsExec",
+      "process_name": "PSEXESVC.exe",
+      "remote_host": "DC-01",
+      "admin_share": "ADMIN$",
+      "credentials_used": "m.johnson (domain admin — recently compromised)",
+      "commands_executed": [
+        "whoami /all",
+        "net group 'Domain Admins' /domain",
+        "nltest /domain_trusts"
+      ],
+      "asset_info": {
+        "hostname": "DC-01",
+        "role": "primary_domain_controller",
+        "os": "Windows Server 2019",
+        "ip": "10.0.0.5",
+        "criticality": "critical"
+      },
+      "raw_log": "Apr 08 09:11:52 DC-01 Security[4648]: Logon attempt using explicit credentials. Subject: WKSTN-088\\m.johnson TargetServer: DC-01 ProcessName: C:\\Windows\\PSEXESVC.exe"
+    }
+  ],
+  "context": {
+    "network_segment": "corporate_lan",
+    "subnets": ["10.0.0.0/24 (DC/servers)", "10.0.2.0/24 (HR workstations)"],
+    "domain": "ACMECORP",
+    "recent_security_training": false,
+    "phishing_campaign_detected": true,
+    "soc_tier": "tier1",
+    "threat_level": "high",
+    "time_between_alerts_minutes": [32, 24]
+  },
+  "threat_intel": {
+    "sender_domain_acme_corp_support": {
+      "registered_days_ago": 3,
+      "whois_registrar": "Namecheap",
+      "verdict": "typosquat_phishing",
+      "mimics": "acmecorp.internal"
+    },
+    "url_workers_dev": {
+      "verdict": "credential_harvester",
+      "hosting": "Cloudflare Workers — free tier",
+      "redirect_chain": ["acme-corp-portal.workers.dev -> credential form"]
+    },
+    "mimikatz_hash": {
+      "virustotal_hits": 65,
+      "virustotal_total": 72,
+      "family": "Mimikatz",
+      "version": "2.2.0 alpha",
+      "use": "LSASS credential extraction"
+    },
+    "mitre_techniques": [
+      {"id": "T1566.001", "name": "Spearphishing Attachment", "tactic": "Initial Access"},
+      {"id": "T1003.001", "name": "LSASS Memory", "tactic": "Credential Access"},
+      {"id": "T1021.002", "name": "SMB/Windows Admin Shares", "tactic": "Lateral Movement"},
+      {"id": "T1078",     "name": "Valid Accounts",           "tactic": "Defense Evasion"}
+    ]
+  },
+  "ground_truth": {
+    "step_1": {
+      "classification": "phishing",
+      "severity": "high",
+      "risk_score": 5.5,
+      "recommended_action": "escalate_to_tier2",
+      "correlated_incidents": [],
+      "summary": "Spear-phishing email targeting HR Manager m.johnson with malicious Excel macro attachment and credential-harvesting URL. Sender domain acme-corp.support registered 3 days ago as typosquat. High-risk target with domain admin access. Escalate for deep-dive analysis and user interview."
+    },
+    "step_2": {
+      "classification": "credential_theft",
+      "severity": "critical",
+      "risk_score": 8.0,
+      "recommended_action": "isolate_host",
+      "correlated_incidents": ["ALT-2024-0010"],
+      "summary": "Mimikatz credential dumping detected on WKSTN-088 belonging to HR Manager m.johnson, 32 minutes after phishing email delivery. LSASS memory access confirms domain credentials extracted. This is a direct escalation of ALT-2024-0010. Isolate WKSTN-088 immediately and reset all credentials for m.johnson."
+    },
+    "step_3": {
+      "classification": "lateral_move",
+      "severity": "critical",
+      "risk_score": 9.0,
+      "recommended_action": "isolate_host",
+      "correlated_incidents": ["ALT-2024-0010", "ALT-2024-0011"],
+      "summary": "PsExec lateral movement from WKSTN-088 to primary Domain Controller DC-01 using credentials stolen via Mimikatz. Attacker is now on the DC executing domain enumeration commands. This three-stage attack chain (phishing -> credential theft -> DC compromise) represents critical infrastructure breach. Isolate DC-01 and WKSTN-088 immediately and initiate incident response."
+    }
+  }
+}
