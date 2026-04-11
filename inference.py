@@ -170,10 +170,12 @@ def log_step(step: int, action: dict, reward: float, done: bool, error: str | No
 
 
 def log_end(success: bool, steps: int, score: float, rewards: list[float]) -> None:
+    # Clamp score strictly within (0, 1) — validator rejects 0.0 and 1.0
+    clamped_score = max(0.001, min(0.999, score))
     rewards_str = ",".join(f"{r:.2f}" for r in rewards)
     print(
         f"[END] success={str(success).lower()} steps={steps} "
-        f"rewards={rewards_str}",
+        f"score={clamped_score:.3f} rewards={rewards_str}",
         flush=True,
     )
 
@@ -644,14 +646,15 @@ def run_episode(scenario_id: str) -> dict:
             score      = float(state_data.get("grader_score", 0.0))
         except Exception as state_exc:
             log.warning("state endpoint error: %s — computing score locally", str(state_exc))
-            score = max(0.0, min(1.0, sum(rewards) / max(max_steps, 1)))
+            score = max(0.001, min(0.999, sum(rewards) / max(max_steps, 1)))
 
-        score   = max(0.0, min(1.0, score))
+        # Clamp score strictly within (0, 1) — validator rejects 0.0 and 1.0
+        score   = max(0.001, min(0.999, score))
         success = score >= SUCCESS_SCORE_THRESHOLD
 
     except Exception as exc:
         log.error("run_episode error for %s: %s", scenario_id, str(exc))
-        score   = max(0.0, min(1.0, sum(rewards) / max(steps, 1))) if steps else 0.0
+        score   = max(0.001, min(0.999, sum(rewards) / max(steps, 1))) if steps else 0.001
         success = score >= SUCCESS_SCORE_THRESHOLD
     finally:
         if not end_emitted:
@@ -725,10 +728,10 @@ def main() -> None:
             )
         except Exception as exc:
             log.error("episode_failed scenario=%s error=%s", scenario_id, str(exc))
-            log_end(False, 0, 0.0, [])
+            log_end(False, 0, 0.001, [])
             results.append({
                 "scenario_id": scenario_id,
-                "score":       0.0,
+                "score":       0.001,
                 "steps":       0,
                 "rewards":     [],
                 "success":     False,
