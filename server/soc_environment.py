@@ -50,6 +50,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+
+
 # ---------------------------------------------------------------------------
 # Logging — structured, grep-able, named logger
 # ---------------------------------------------------------------------------
@@ -1363,7 +1365,7 @@ class SocTriageEnvironment:
     # Public: tasks list (used by GET /tasks endpoint)
     # ------------------------------------------------------------------
 
-    def list_tasks(self) -> list[dict]:
+    def tasks(self) -> list[dict]:
         """
         Return the canonical 3-task list for the OpenEnv /tasks endpoint.
 

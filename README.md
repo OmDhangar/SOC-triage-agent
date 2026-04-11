@@ -1,3 +1,12 @@
+---
+title: SOC Triage Environment
+emoji: 🛡️
+colorFrom: blue
+colorTo: red
+sdk: docker
+pinned: false
+---
+
 # 🛡️ SOC Triage Environment (OpenEnv)
 
 > **Meta PyTorch OpenEnv Hackathon 2026** — An advanced AI agent training environment designed to simulate real-world Security Operations Center (SOC) alert triage.

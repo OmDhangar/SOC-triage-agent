@@ -1,18 +1,14 @@
+# OpenEnv Configuration for SOC Triage Environment
+# See: https://huggingface.co/docs/hub/spaces-config-reference
+
 name: soc-triage-env
 version: "1.0.0"
 description: >
-  SOC Triage Environment — AI agent classifies security alerts, correlates
-  incidents, scores risk, and recommends response actions across three
-  difficulty levels using MITRE ATT&CK-mapped synthetic scenarios.
-license: MIT
-tags:
-  - security
-  - soc
-  - triage
-  - cybersecurity
-  - mitre-attack
-  - openenv
+  Advanced AI agent training environment for SOC alert triage.
+  Supports classification, severity assessment, risk scoring,
+  and correlation chain detection.
 
+# Connection details for the validator and clients
 environment:
   base_url: http://localhost:7860
   reset_endpoint: /reset
@@ -21,20 +17,24 @@ environment:
   tasks_endpoint: /tasks
   health_endpoint: /health
 
+# Task definitions required for 'openenv validate'
 tasks:
   - id: easy_001
     difficulty: easy
     max_steps: 1
-    description: "Single alert triage — classify one malware event"
+    description: "Single alert — classify one malware event"
+    
   - id: medium_001
     difficulty: medium
     max_steps: 3
-    description: "Multi-alert correlation — phishing to lateral movement chain"
+    description: "Phishing -> Credential Theft -> Lateral Movement"
+    
   - id: hard_001
     difficulty: hard
     max_steps: 5
-    description: "Full APT chain — all MITRE ATT&CK stages, false positive traps"
+    description: "APT29 Campaign: Full kill-chain with false positive traps"
 
+# Scorer configuration (weights used to calculate the final 0.0-1.0 score)
 grader:
   score_range: [0.0, 1.0]
   component_weights:
